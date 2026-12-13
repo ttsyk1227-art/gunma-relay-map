@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全日本リレー群馬 候補地図 2.8km×2km</title>
+<style>
+body{font-family:sans-serif;margin:0;padding:12px;background:#f2f2f2;color:#111}
+h1{font-size:18px}h2{font-size:16px;margin:0 0 4px}
+section{background:#fff;padding:10px;margin-bottom:16px;max-width:1100px}
+canvas{width:100%;height:auto;display:block;border:1px solid #333;background:#ddd}
+.p canvas{width:71.43%}
+button{font-size:14px;margin:6px 4px 0 0;padding:5px 9px}
+.note{font-size:13px;margin:4px 0}.st{font-size:13px;color:#b00}
+@page land{size:A4 landscape;margin:8mm}@page port{size:A4 portrait;margin:8mm}
+@media print{body{background:#fff;padding:0}header,.ui,.st{display:none}
+section{margin:0;padding:0;page:land;break-after:page;max-width:none}section.p{page:port}
+section canvas{width:186.67mm;height:133.33mm;border:.2mm solid #000}
+section.p canvas{width:133.33mm;height:186.67mm}h2,.note{font-size:10pt;margin:0 0 1mm}}
+</style></head><body>
+<header><h1>全日本リレー群馬 候補地（9か所）</h1>
+<p class="note">インターネットにつないで開いてください。印刷は倍率100%（実際のサイズ）で、縮尺1:15,000になります。青い+は検索で調べた施設の位置です。競技エリアに合わせて矢印で範囲を動かせます。</p>
+<button onclick="print()">全部を印刷／PDF保存</button></header>
+<main id="m"></main>
+<script>
+const S=[
+["赤城青少年交流の家",36.48219,139.12600,"競技範囲を広げる場合の猟区"],
+["藤岡庚申山",36.23238,139.06780,"使える地図の有無"],
+["赤城自然園",36.53071,139.08105,"立ち入り制限"],
+["桐生が岡公園北",36.42900,139.34100,"地図と、リレー会場の広さ（中心は公園の北側に設定）",36.42247,139.34129],
+["高崎観音山",36.30807,138.98537,"市街地や道路の横断"],
+["川場の森林公園（県立森林公園21世紀の森と仮定）",36.73901,139.08407,"雪と交通。想定の公園が違う場合は教えてください"],
+["太田 八王子山公園",36.33995,139.36138,"地図と駐車場"],
+["高崎ファミリーパーク（観音山ファミリーパーク）",36.29036,138.99275,"追加候補。高崎観音山の範囲と一部重なる"],
+["富岡 もみじ平総合公園",36.27036,138.86727,"追加候補。施設の利用日と駐車場を要確認"]];
+const Z=16,cache={};
+function tile(layer,x,y){const ext=layer=="seamlessphoto"?"jpg":"png",u=`https://cyberjapandata.gsi.go.jp/xyz/${layer}/${Z}/${x}/${y}.${ext}`;
+ return cache[u]||(cache[u]=new Promise(r=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>r(i);i.onerror=()=>{delete cache[u];r(null)};i.src=u}));}
+function px(lat,lon){const n=256*2**Z,s=Math.sin(lat*Math.PI/180);return [(lon+180)/360*n,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];}
+S.forEach(([name,lat0,lon0,check,mlat,mlon],k)=>{
+ const st={lat:lat0,lon:lon0,port:false,layer:"std",seq:0};
+ const sec=document.createElement("section");
+ sec.innerHTML=`<h2>${k+1}. ${name}</h2><p class="note"></p><canvas></canvas><div class="st"></div><div class="ui">
+ <button data-a="o">横長／縦長</button><button data-a="n">↑北へ</button><button data-a="s">↓南へ</button><button data-a="w">←西へ</button><button data-a="e">東へ→</button>
+ <button data-a="r">元に戻す</button><button data-a="l">地図／写真</button><button data-a="d">画像で保存</button></div>`;
+ document.getElementById("m").appendChild(sec);
+ const c=sec.querySelector("canvas"),msg=sec.querySelector(".st"),note=sec.querySelector(".note");
+ async function draw(){
+  const id=++st.seq,wm=st.port?2000:2800,hm=st.port?2800:2000;
+  const W=wm*0.6,H=hm*0.6;
+  const mpp=156543.033928*Math.cos(st.lat*Math.PI/180)/2**Z;
+  const sw=wm/mpp,sh=hm/mpp,[cx,cy]=px(st.lat,st.lon),x0=cx-sw/2,y0=cy-sh/2,f=W/sw;
+  const jobs=[];for(let x=Math.floor(x0/256);x<=Math.floor((x0+sw)/256);x++)for(let y=Math.floor(y0/256);y<=Math.floor((y0+sh)/256);y++)jobs.push(tile(st.layer,x,y).then(i=>[i,x,y]));
+  msg.textContent="読み込み中…";
+  const res=await Promise.all(jobs);if(id!=st.seq)return;
+  c.width=W;c.height=H;const g=c.getContext("2d");g.fillStyle="#ddd";g.fillRect(0,0,W,H);
+  let miss=0;for(const[i,x,y]of res){if(!i){miss++;continue}g.drawImage(i,(x*256-x0)*f,(y*256-y0)*f,256*f+.6,256*f+.6);}
+  const [ax,ay]=px(mlat||lat0,mlon||lon0),mx=(ax-x0)*f,my=(ay-y0)*f;
+  g.strokeStyle="#0047d6";g.lineWidth=5;g.beginPath();g.moveTo(mx-18,my);g.lineTo(mx+18,my);g.moveTo(mx,my-18);g.lineTo(mx,my+18);g.stroke();
+  g.fillStyle="rgba(255,255,255,.9)";g.fillRect(12,H-70,330,58);g.fillRect(W-70,12,58,90);g.fillRect(W-430,H-40,430,40);
+  g.fillStyle="#000";g.fillRect(24,H-36,500*0.6,8);g.font="22px sans-serif";g.textAlign="left";g.fillText("500m",24,H-45);
+  g.fillText("出典：国土地理院（地理院タイル）",W-415,H-13);
+  g.textAlign="center";g.fillText("N",W-41,40);g.beginPath();g.moveTo(W-41,48);g.lineTo(W-55,92);g.lineTo(W-41,82);g.lineTo(W-27,92);g.fill();
+  note.textContent=`横${wm/1000}km×縦${hm/1000}km　中心 ${st.lat.toFixed(5)}, ${st.lon.toFixed(5)}　確認：${check}`;
+  msg.textContent=miss?`地図を${miss}枚読み込めませんでした。接続を確認して開き直してください。`:"";
+ }
+ sec.querySelector(".ui").onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+  const dl=250/111320,dn=250/(111320*Math.cos(st.lat*Math.PI/180));
+  if(a=="o"){st.port=!st.port;sec.classList.toggle("p",st.port)}
+  if(a=="n")st.lat+=dl;if(a=="s")st.lat-=dl;if(a=="e")st.lon+=dn;if(a=="w")st.lon-=dn;
+  if(a=="r"){st.lat=lat0;st.lon=lon0}
+  if(a=="l")st.layer=st.layer=="std"?"seamlessphoto":"std";
+  if(a=="d"){c.toBlob(b=>{const l=document.createElement("a");l.href=URL.createObjectURL(b);l.download=`${k+1}_${name.split("（")[0]}.png`;l.click()});return}
+  draw();};
+ draw();
+});
+</script></body></html>
