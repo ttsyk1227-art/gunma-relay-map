@@ -9,14 +9,14 @@ canvas{width:100%;height:auto;display:block;border:1px solid #333;background:#dd
 .p canvas{width:71.43%}
 button{font-size:14px;margin:6px 4px 0 0;padding:5px 9px}
 .note{font-size:13px;margin:4px 0}.st{font-size:13px;color:#b00}
-@page land{size:A4 landscape;margin:8mm}@page port{size:A4 portrait;margin:8mm}
+@page land{size:A4 landscape;margin:5mm}@page port{size:A4 portrait;margin:5mm}
 @media print{body{background:#fff;padding:0}header,.ui,.st{display:none}
 section{margin:0;padding:0;page:land;break-after:page;max-width:none}section.p{page:port}
-section canvas{width:186.67mm;height:133.33mm;border:.2mm solid #000}
-section.p canvas{width:133.33mm;height:186.67mm}h2,.note{font-size:10pt;margin:0 0 1mm}}
+section canvas{box-sizing:border-box;width:280mm;height:200mm;border:.2mm solid #000}
+section.p canvas{width:200mm;height:280mm}section h2,section .note{display:none}}
 </style></head><body>
 <header><h1>全日本リレー群馬 候補地（9か所）</h1>
-<p class="note">インターネットにつないで開いてください。印刷は倍率100%（実際のサイズ）で、縮尺1:15,000になります。青い+は検索で調べた施設の位置です。競技エリアに合わせて矢印で範囲を動かせます。</p>
+<p class="note">インターネットにつないで開いてください。印刷は倍率100%（実際のサイズ）で、縮尺1:10,000（A4・余白5mm。プリンタの設定で「ページに合わせる」はオフに）になります。青い+は検索で調べた施設の位置です。競技エリアに合わせて矢印で範囲を動かせます。</p>
 <button onclick="print()">全部を印刷／PDF保存</button></header>
 <main id="m"></main>
 <script>
@@ -54,8 +54,8 @@ S.forEach(([name,lat0,lon0,check,mlat,mlon],k)=>{
   let miss=0;for(const[i,x,y]of res){if(!i){miss++;continue}g.drawImage(i,(x*256-x0)*f,(y*256-y0)*f,256*f+.6,256*f+.6);}
   const [ax,ay]=px(mlat||lat0,mlon||lon0),mx=(ax-x0)*f,my=(ay-y0)*f;
   g.strokeStyle="#0047d6";g.lineWidth=5;g.beginPath();g.moveTo(mx-18,my);g.lineTo(mx+18,my);g.moveTo(mx,my-18);g.lineTo(mx,my+18);g.stroke();
-  g.fillStyle="rgba(255,255,255,.9)";g.fillRect(12,H-70,330,58);g.fillRect(W-70,12,58,90);g.fillRect(W-430,H-40,430,40);
-  g.fillStyle="#000";g.fillRect(24,H-36,500*0.6,8);g.font="22px sans-serif";g.textAlign="left";g.fillText("500m",24,H-45);
+  g.fillStyle="rgba(255,255,255,.9)";g.fillRect(12,H-70,330,58);g.font="22px sans-serif";const T=`${k+1}. ${name}　${st.lat.toFixed(5)}, ${st.lon.toFixed(5)}`;g.fillRect(0,0,g.measureText(T).width+24,38);g.fillRect(W-70,12,58,90);g.fillRect(W-430,H-40,430,40);
+  g.fillStyle="#000";g.textAlign="left";g.fillText(T,12,27);g.fillRect(24,H-36,500*0.6,8);g.font="22px sans-serif";g.textAlign="left";g.fillText("500m",24,H-45);
   g.fillText("出典：国土地理院（地理院タイル）",W-415,H-13);
   g.textAlign="center";g.fillText("N",W-41,40);g.beginPath();g.moveTo(W-41,48);g.lineTo(W-55,92);g.lineTo(W-41,82);g.lineTo(W-27,92);g.fill();
   note.textContent=`横${wm/1000}km×縦${hm/1000}km　中心 ${st.lat.toFixed(5)}, ${st.lon.toFixed(5)}　確認：${check}`;
